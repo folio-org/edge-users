@@ -1,5 +1,8 @@
 package org.folio.edge.users.controller;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.notContaining;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +24,19 @@ class UsersControllerIT extends BaseIntegrationTests {
         .andExpect(jsonPath("id", is("99999999-9999-4999-9999-999999999999")))
         .andExpect(jsonPath("active", is(true)))
         .andExpect(jsonPath("type", is("patron")));
+  }
+
+  @Test
+  void createUser_shouldNotSendNullFieldsToModUsers() throws Exception {
+    String body = "{\"username\":\"mockuser9\",\"active\":true,\"type\":\"patron\","
+        + "\"personal\":{\"lastName\":\"Mockerson\",\"email\":\"mock@biglibrary.org\"}}";
+    WIRE_MOCK.resetRequests();
+    doPost(mockMvc, TestConstant.USERS_URI, TestConstant.LANG_PARAM_NAME, TestConstant.LANG_PARAM_VALID_EN, body)
+        .andExpect(status().isOk());
+    WIRE_MOCK.verify(postRequestedFor(urlPathEqualTo("/users"))
+        .withRequestBody(notContaining(":null"))
+        .withRequestBody(notContaining("\"blocked\""))
+        .withRequestBody(notContaining("\"patronGroupName\"")));
   }
 
   @Test
